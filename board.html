@@ -122,6 +122,7 @@
 
   <footer>
     <span class="hint" id="refresh-hint"></span>
+    <button class="btn ghost small" id="check-now" type="button"></button>
   </footer>
 </div>
 <div class="toast" id="toast"></div>
@@ -135,7 +136,8 @@
       draft: '초안', screens: '화면', like: '마음에 드나요?',
       yes: '예, 이대로 시작', no: '아니오, 고칠 게 있어요', fixPh: '어디가 아쉬운지 적어 주세요',
       copy: '답 복사하기', copyHintQ: '복사한 뒤 터미널에 붙여넣어 주세요.', copyHintD: "'예'를 보내면 그때부터 만들기 시작해요.",
-      run: '해 보기:'
+      run: '해 보기:',
+      refresh: '30초마다 저절로 바뀌어요', checkNow: '지금 확인'
     },
     en: {
       steps: ['Idea','Questions','Draft','Build'],
@@ -143,7 +145,8 @@
       draft: 'Draft', screens: 'Screens', like: 'Do you like it?',
       yes: 'Yes, start with this', no: 'No, something to fix', fixPh: 'Tell me what to change',
       copy: 'Copy answers', copyHintQ: 'Paste it into the terminal after copying.', copyHintD: "Building starts once you send 'Yes'.",
-      run: 'Try it:'
+      run: 'Try it:',
+      refresh: 'Updates by itself every 30 seconds', checkNow: 'Check now'
     }
   };
   window.BOARD_STRINGS = STR;
@@ -283,13 +286,45 @@
   $('ans-yes').addEventListener('click', function(){ setDraftAnswer('yes'); });
   $('ans-no').addEventListener('click', function(){ setDraftAnswer('no'); });
 
-  function load(){
+  // Refresh: re-inject board-data.js every 30 s. Redraw only when BOARD.round changes,
+  // so picks and typed text survive. A broken or half-written file leaves BOARD
+  // undefined, and the last good board stays on screen.
+  var REFRESH_MS = 30000;
+  var current = null;
+  window.__lastRound = undefined;
+
+  window.addEventListener('error', function(e){
+    if (e.filename && e.filename.indexOf('board-data.js') !== -1){ e.preventDefault(); return true; }
+  }, true);
+
+  window.boardReload = function(){
+    if (current && current.parentNode) current.parentNode.removeChild(current);
+    window.BOARD = undefined;
     var sc = document.createElement('script');
     sc.src = 'board-data.js?t=' + Date.now();
-    sc.onload = function(){ if (window.BOARD) window.boardRender(window.BOARD); };
+    sc.onload = function(){
+      var b = window.BOARD;
+      if (b && b.round !== window.__lastRound){
+        window.__lastRound = b.round;
+        window.boardRender(b);
+      }
+    };
+    current = sc;
     document.body.appendChild(sc);
+  };
+
+  function renderRefreshHint(){
+    var s = STR[document.documentElement.lang === 'en' ? 'en' : 'ko'];
+    $('refresh-hint').textContent = s.refresh;
+    $('check-now').textContent = s.checkNow;
   }
-  load();
+  $('check-now').addEventListener('click', function(){ window.boardReload(); });
+  renderRefreshHint();
+  var origRender = window.boardRender;
+  window.boardRender = function(data){ origRender(data); renderRefreshHint(); };
+
+  window.boardReload();
+  setInterval(window.boardReload, REFRESH_MS);
 })();
 </script>
 </body>
