@@ -12,7 +12,7 @@ test('SKILL.md frontmatter', async () => {
   const md = await read('SKILL.md');
   const fm = md.match(/^---\n([\s\S]*?)\n---\n/);
   assert.ok(fm, 'frontmatter block');
-  assert.match(fm[1], /^name: board$/m);
+  assert.match(fm[1], /^name: firstlook$/m);
   const desc = fm[1].match(/^description: (.+)$/m);
   assert.ok(desc && desc[1].trim().length > 20, 'non-empty description');
 });
@@ -28,8 +28,9 @@ test('SKILL.md carries the fixed decisions', async () => {
 
 test('README install and usage', async () => {
   const md = await read('README.md');
-  assert.ok(md.includes('~/.claude/skills/board'));
-  assert.ok(md.includes('/board'));
+  assert.ok(md.includes('~/.claude/skills/firstlook'));
+  assert.ok(md.includes('/firstlook'));
+  assert.ok(!/(^|[\s`(])\/board\b/m.test(md), 'old command name gone');
 });
 
 test('example data is a valid board', async () => {

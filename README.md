@@ -1,8 +1,8 @@
-# board — a visual planning board for Claude Code
+# firstlook — see your project before Claude builds it
 
 Start a new project by *looking* at it before anything gets built.
 
-You type `/board` with your idea. Claude opens a page in your browser, called **the board**, and plans the project with you there:
+You type `/firstlook` with your idea. Claude opens a page in your browser, called **the board**, and plans the project with you there:
 
 1. **Questions.** Claude adds its own ideas to yours and asks a few questions with picture options. One option is marked as Claude's pick, and you can always write your own.
 2. **Draft.** Claude draws the rules as picture cards and sketches the main screens.
@@ -16,7 +16,7 @@ Nothing in your project is created or changed until you approve a draft.
 ## Install
 
 ```bash
-git clone <repo-url> ~/.claude/skills/board
+git clone https://github.com/<you>/firstlook-skill ~/.claude/skills/firstlook
 ```
 
 That's it. There is no server and nothing else to install.
@@ -26,7 +26,7 @@ That's it. There is no server and nothing else to install.
 In your project folder, start Claude Code and type:
 
 ```
-/board I want to make a small game where a cat catches falling fish
+/firstlook I want to make a small game where a cat catches falling fish
 ```
 
 The board opens in your browser. Keep the tab open. Each round works like this:
@@ -52,7 +52,7 @@ You may want to add `.board/` to your `.gitignore`.
 
 ## After you approve
 
-`/board` plans; it does not build. On Yes it writes `.board/plan.md` and hands off the build:
+`/firstlook` plans; it does not build. On Yes it writes `.board/plan.md` and hands off the build:
 
 - to `superpowers:writing-plans` if you have [superpowers](https://github.com/obra/superpowers) installed,
 - otherwise to Claude's normal way of working.

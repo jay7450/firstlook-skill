@@ -1,9 +1,9 @@
 ---
-name: board
-description: Visual planning board for starting a new project. Use when the user runs /board with a new project idea. Claude asks picture questions and shows picture drafts on one browser page the user keeps open, and gets the user's approval before any building starts. Not for ongoing work on an existing project.
+name: firstlook
+description: Visual planning board for starting a new project. Use when the user runs /firstlook with a new project idea. Claude asks picture questions and shows picture drafts on one browser page the user keeps open, and gets the user's approval before any building starts. Not for ongoing work on an existing project.
 ---
 
-# Board
+# firstlook
 
 You plan a new project with the user on **one browser page — the board**. Everything you show there is pictures and short labels, not paragraphs. You build nothing until the user approves a draft.
 
