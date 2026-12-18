@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Board</title>
+<!--
+  Board template. Claude: never edit this file.
+  Each round, write only board-data.js next to it (window.BOARD = {...}).
+-->
+<style>
+  :root{
+    --bg:#f6f3ee; --card:#fff; --ink:#22201c; --muted:#6b665d; --line:#e4dfd6;
+    --accent:#c84a20; --accent-soft:#fbe9e1; --ok:#2a6f46; --ok-soft:#e3f2e8;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR","Segoe UI",sans-serif;line-height:1.5}
+  [hidden]{display:none !important}
+  .wrap{max-width:880px;margin:0 auto;padding:28px 20px 40px}
+  header.top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+  header.top h1{margin:0;font-size:24px}
+  header.top .idea{color:var(--muted);font-size:14px;margin-top:4px}
+  .steps{display:flex;gap:6px;font-size:13px;flex-wrap:wrap}
+  .steps div{padding:4px 10px;border-radius:999px;background:#ece7de;color:var(--muted)}
+  .steps div.done{background:var(--ok-soft);color:var(--ok)}
+  .steps div.now{background:var(--accent);color:#fff;font-weight:600}
+  .say{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:10px;padding:14px 16px;margin-bottom:18px;font-size:15px;white-space:pre-line}
+  .data-error{background:#fdecea;border:1px solid #f0b8ae;color:#8a2a15;border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:14px}
+  .waiting{text-align:center;color:var(--muted);padding:80px 0;font-size:16px}
+  .q{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+  .q h3{margin:0 0 12px;font-size:17px}
+  .q h3 small{color:var(--muted);font-weight:400;font-size:13px;margin-left:6px}
+  .opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin-bottom:10px}
+  .opt{border:2px solid var(--line);border-radius:12px;padding:10px;cursor:pointer;background:#fff;transition:border-color .15s,background .15s;text-align:left;font:inherit;color:inherit}
+  .opt:hover{border-color:#cfc6b8}
+  .opt.sel{border-color:var(--accent);background:var(--accent-soft)}
+  .pic{border-radius:8px;background:#f2efe9;overflow:hidden}
+  .pic svg,.pic img{width:100%;height:auto;display:block}
+  .opt .lbl{font-size:14px;font-weight:600;margin-top:8px;overflow-wrap:anywhere}
+  .opt .tag{font-size:11px;color:var(--accent);font-weight:700;margin-top:6px}
+  .own{width:100%;border:1px dashed #cfc6b8;border-radius:8px;padding:8px 10px;font:inherit;font-size:14px;background:#fffdf9}
+  h2.sec{font-size:15px;color:var(--muted);margin:22px 0 10px;font-weight:600}
+  .rules{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+  .rule{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;text-align:center}
+  .rule .pic{background:none}
+  .rule .lbl,.screen .lbl{font-weight:700;font-size:14px;margin-top:6px;overflow-wrap:anywhere}
+  .screens{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+  .screen{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+  .screen .note{font-size:12px;color:var(--muted)}
+  .badge{display:inline-block;font-size:12px;background:#ece7de;border-radius:6px;padding:2px 8px;color:var(--muted);font-weight:600}
+  .ask{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-top:20px}
+  .ask h3{margin:0}
+  .ask .row{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+  .ask textarea{width:100%;min-height:70px;margin-top:10px;border:1px solid var(--line);border-radius:8px;padding:10px;font:inherit}
+  .btn{border:0;border-radius:10px;padding:12px 20px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit}
+  .btn.main{background:var(--accent);color:#fff}
+  .btn.ghost{background:#fff;border:1px solid var(--line);color:var(--ink)}
+  .btn.ghost.sel{border:2px solid var(--ink)}
+  .btn.yes{background:var(--ok);color:#fff}
+  .btn.yes.sel{outline:3px solid var(--ink)}
+  .btn.small{padding:8px 12px;font-size:13px;font-weight:600}
+  .report{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+  .report ul{margin:12px 0 0;padding-left:20px}
+  .hint{color:var(--muted);font-size:13px}
+  code{background:#ece7de;border-radius:4px;padding:1px 6px}
+  .working{text-align:center;padding:40px 0;color:var(--muted)}
+  .working .dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--accent);margin:0 4px;animation:b 1.2s infinite ease-in-out}
+  .working .dot:nth-child(2){animation-delay:.2s}.working .dot:nth-child(3){animation-delay:.4s}
+  @keyframes b{0%,80%,100%{opacity:.2}40%{opacity:1}}
+  .send{position:sticky;bottom:0;background:linear-gradient(rgba(246,243,238,0),var(--bg) 35%);padding:24px 0 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .fallback{width:100%;margin-top:8px}
+  .fallback textarea{width:100%;min-height:120px;border:2px solid var(--accent);border-radius:8px;padding:10px;font:inherit;font-size:14px}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#22201c;color:#fff;padding:10px 16px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
+  .toast.show{opacity:1}
+  footer{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1 id="project"></h1>
+      <div class="idea" id="idea"></div>
+    </div>
+    <div class="steps" id="steps"></div>
+  </header>
+
+  <div class="waiting" id="waiting">Claude가 보드를 준비하고 있어요… <br><span class="hint">Claude is preparing the board…</span></div>
+  <div class="data-error" id="data-error" hidden></div>
+  <div class="say" id="message" hidden></div>
+
+  <section id="stage-questions" hidden>
+    <div id="questions"></div>
+  </section>
+
+  <section id="stage-draft" hidden>
+    <span class="badge" id="draft-version"></span>
+    <h2 class="sec" id="rules-title"></h2>
+    <div class="rules" id="rules"></div>
+    <h2 class="sec" id="screens-title"></h2>
+    <div class="screens" id="screens"></div>
+    <div class="ask">
+      <h3 id="like-q"></h3>
+      <div class="row">
+        <button class="btn yes" id="ans-yes" type="button"></button>
+        <button class="btn ghost" id="ans-no" type="button"></button>
+      </div>
+      <textarea id="fix" hidden></textarea>
+    </div>
+  </section>
+
+  <section id="stage-working" hidden>
+    <div class="working"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+  </section>
+
+  <section id="stage-done" hidden>
+    <div class="report" id="report"></div>
+  </section>
+
+  <div class="send" id="send" hidden>
+    <button class="btn main" id="copy" type="button"></button>
+    <span class="hint" id="copy-hint"></span>
+    <div class="fallback" id="copy-fallback" hidden>
+      <div class="hint" id="fallback-label"></div>
+      <textarea readonly></textarea>
+    </div>
+  </div>
+
+  <footer>
+    <span class="hint" id="refresh-hint"></span>
+    <button class="btn ghost small" id="check-now" type="button"></button>
+  </footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  var STR = {
+    ko: {
+      steps: ['아이디어','질문','초안','작업 시작'],
+      recommended: '추천', multi: '여러 개 골라도 돼요', ownPh: '직접 쓰기 (선택)',
+      draft: '초안', screens: '화면', like: '마음에 드나요?',
+      yes: '예, 이대로 시작', no: '아니오, 고칠 게 있어요', fixPh: '어디가 아쉬운지 적어 주세요',
+      copy: '답 복사하기', copyHintQ: '복사한 뒤 터미널에 붙여넣어 주세요.', copyHintD: "'예'를 보내면 그때부터 만들기 시작해요.",
+      run: '해 보기:',
+      refresh: '30초마다 저절로 바뀌어요', checkNow: '지금 확인',
+      hdrQ: '보드 답변 · 질문 라운드', hdrD: '보드 답변 · 초안',
+      empty: '(비움)', own: '(직접)', likeLine: '마음에 드나요', fixLine: '고칠 점',
+      yesWord: '예', noWord: '아니오', notChosen: '(안 고름)',
+      copied: '복사했어요. 터미널에 붙여넣어 주세요.', fallback: '아래 글을 복사해 주세요',
+      dataError: '보드 데이터를 읽지 못했어요. Claude에게 "보드가 안 바뀌어"라고 알려 주세요.'
+    },
+    en: {
+      steps: ['Idea','Questions','Draft','Build'],
+      recommended: 'Recommended', multi: 'Pick as many as you like', ownPh: 'Write your own (optional)',
+      draft: 'Draft', screens: 'Screens', like: 'Do you like it?',
+      yes: 'Yes, start with this', no: 'No, something to fix', fixPh: 'Tell me what to change',
+      copy: 'Copy answers', copyHintQ: 'Paste it into the terminal after copying.', copyHintD: "Building starts once you send 'Yes'.",
+      run: 'Try it:',
+      refresh: 'Updates by itself every 30 seconds', checkNow: 'Check now',
+      hdrQ: 'Board answer · Question round', hdrD: 'Board answer · Draft',
+      empty: '(empty)', own: '(direct)', likeLine: 'Do you like it', fixLine: 'What to fix',
+      yesWord: 'Yes', noWord: 'No', notChosen: '(not chosen)',
+      copied: 'Copied. Paste it into the terminal.', fallback: 'Copy the text below',
+      dataError: 'Could not read the board data. Tell Claude "the board is not updating".'
+    }
+  };
+  window.BOARD_STRINGS = STR;
+
+  var $ = function(id){ return document.getElementById(id); };
+  var STAGES = ['questions','draft','working','done'];
+  var STEP_OF = { questions: 1, draft: 2, working: 3, done: 4 };
+  var draftAnswer = null;
+  var currentData = null;
+
+  function strings(data){ return STR[data && data.lang === 'en' ? 'en' : 'ko']; }
+  function el(tag, cls, text){
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function pic(svg){
+    var p = el('div', 'pic');
+    if (svg) p.innerHTML = svg;
+    return p;
+  }
+
+  function renderSteps(data, s){
+    var n = STEP_OF[data.stage] || 1;
+    var box = $('steps'); box.innerHTML = '';
+    s.steps.forEach(function(name, i){
+      var cls = i < n ? 'done' : (i === n ? 'now' : '');
+      if (data.stage === 'done') cls = 'done';
+      box.appendChild(el('div', cls, (cls === 'done' ? '✓ ' : '') + name));
+    });
+  }
+
+  function renderQuestions(data, s){
+    var box = $('questions'); box.innerHTML = '';
+    (data.questions || []).forEach(function(q){
+      var card = el('div', 'q');
+      card.dataset.id = q.id;
+      card.dataset.title = q.title;
+      var h = el('h3', null, q.title);
+      if (q.multi) h.appendChild(el('small', null, s.multi));
+      card.appendChild(h);
+      var opts = q.options || [];
+      if (opts.length){
+        var grid = el('div', 'opts');
+        if (q.multi) grid.dataset.multi = '';
+        opts.forEach(function(o){
+          var b = el('button', 'opt' + (o.recommended ? ' rec' : ''));
+          b.type = 'button';
+          b.dataset.label = o.label;
+          b.appendChild(pic(o.svg));
+          if (o.recommended) b.appendChild(el('div', 'tag', s.recommended));
+          b.appendChild(el('div', 'lbl', o.label));
+          b.addEventListener('click', function(){
+            if (!q.multi) grid.querySelectorAll('.opt').forEach(function(x){ if (x !== b) x.classList.remove('sel'); });
+            b.classList.toggle('sel');
+          });
+          grid.appendChild(b);
+        });
+        card.appendChild(grid);
+      }
+      var own = el('input', 'own');
+      own.placeholder = s.ownPh;
+      card.appendChild(own);
+      box.appendChild(card);
+    });
+  }
+
+  function setDraftAnswer(v){
+    draftAnswer = v;
+    $('ans-yes').classList.toggle('sel', v === 'yes');
+    $('ans-no').classList.toggle('sel', v === 'no');
+    $('fix').hidden = v !== 'no';
+  }
+
+  function renderDraft(data, s){
+    var d = data.draft || {};
+    $('draft-version').textContent = s.draft + ' ' + (d.version || 1);
+    $('rules-title').textContent = d.rulesTitle || '';
+    $('screens-title').textContent = s.screens;
+    var rules = $('rules'); rules.innerHTML = '';
+    (d.rules || []).forEach(function(r){
+      var c = el('div', 'rule'); c.appendChild(pic(r.svg)); c.appendChild(el('div', 'lbl', r.label)); rules.appendChild(c);
+    });
+    var screens = $('screens'); screens.innerHTML = '';
+    (d.screens || []).forEach(function(sc){
+      var c = el('div', 'screen'); c.appendChild(pic(sc.svg));
+      c.appendChild(el('div', 'lbl', sc.label));
+      if (sc.note) c.appendChild(el('div', 'note', sc.note));
+      screens.appendChild(c);
+    });
+    $('like-q').textContent = s.like;
+    $('ans-yes').textContent = s.yes;
+    $('ans-no').textContent = s.no;
+    $('fix').placeholder = s.fixPh;
+    $('fix').value = '';
+    setDraftAnswer(null);
+  }
+
+  function renderReport(data, s){
+    var r = data.report || {};
+    var box = $('report'); box.innerHTML = '';
+    if (r.image){
+      var p = el('div', 'pic'); var img = el('img'); img.src = r.image; img.alt = ''; p.appendChild(img); box.appendChild(p);
+    } else if (r.svg){
+      box.appendChild(pic(r.svg));
+    }
+    var ul = el('ul');
+    (r.items || []).forEach(function(t){ ul.appendChild(el('li', null, t)); });
+    box.appendChild(ul);
+    if (r.run){
+      var p2 = el('p', 'hint', s.run + ' ');
+      p2.appendChild(el('code', null, r.run));
+      box.appendChild(p2);
+    }
+  }
+
+  window.boardRender = function(data){
+    var s = strings(data);
+    currentData = data;
+    $('copy-fallback').hidden = true;
+    document.documentElement.lang = data.lang === 'en' ? 'en' : 'ko';
+    document.title = data.project || 'Board';
+    $('waiting').hidden = true;
+    $('project').textContent = data.project || '';
+    $('idea').textContent = data.idea || '';
+    $('message').textContent = data.message || '';
+    $('message').hidden = !data.message;
+    renderSteps(data, s);
+    STAGES.forEach(function(st){ $('stage-' + st).hidden = st !== data.stage; });
+    if (data.stage === 'questions') renderQuestions(data, s);
+    if (data.stage === 'draft') renderDraft(data, s);
+    if (data.stage === 'done') renderReport(data, s);
+    var answering = data.stage === 'questions' || data.stage === 'draft';
+    $('send').hidden = !answering;
+    $('copy').textContent = s.copy;
+    $('copy-hint').textContent = data.stage === 'draft' ? s.copyHintD : s.copyHintQ;
+  };
+
+  // Text the user copies back into the terminal. The headers are what SKILL.md looks for.
+  window.buildAnswerText = function(){
+    var data = currentData || {};
+    var s = strings(data);
+    if (data.stage === 'draft'){
+      var v = (data.draft && data.draft.version) || 1;
+      var word = draftAnswer === 'yes' ? s.yesWord : draftAnswer === 'no' ? s.noWord : s.notChosen;
+      var out = '[' + s.hdrD + ' ' + v + ']\n- ' + s.likeLine + ': ' + word;
+      if (draftAnswer === 'no') out += '\n- ' + s.fixLine + ': ' + ($('fix').value.trim() || s.empty);
+      return out;
+    }
+    var lines = ['[' + s.hdrQ + ' ' + data.round + ']'];
+    document.querySelectorAll('#questions .q').forEach(function(card){
+      var parts = [];
+      card.querySelectorAll('.opt.sel').forEach(function(o){ parts.push(o.dataset.label); });
+      var own = card.querySelector('.own').value.trim();
+      if (own) parts.push(s.own + ' ' + own);
+      lines.push('- ' + card.dataset.title + ': ' + (parts.length ? parts.join(', ') : s.empty));
+    });
+    return lines.join('\n');
+  };
+
+  function toast(t){
+    var e = $('toast'); e.textContent = t; e.classList.add('show');
+    clearTimeout(toast.t); toast.t = setTimeout(function(){ e.classList.remove('show'); }, 2000);
+  }
+  function showFallback(text){
+    var s = strings(currentData);
+    $('fallback-label').textContent = s.fallback;
+    var ta = $('copy-fallback').querySelector('textarea');
+    ta.value = text;
+    $('copy-fallback').hidden = false;
+    ta.focus(); ta.select();
+  }
+  $('copy').addEventListener('click', function(){
+    var text = window.buildAnswerText();
+    var s = strings(currentData);
+    try {
+      navigator.clipboard.writeText(text).then(function(){
+        $('copy-fallback').hidden = true;
+        toast(s.copied);
+      }, function(){ showFallback(text); });
+    } catch (err) { showFallback(text); }
+  });
+
+  $('ans-yes').addEventListener('click', function(){ setDraftAnswer('yes'); });
+  $('ans-no').addEventListener('click', function(){ setDraftAnswer('no'); });
+
+  // Refresh: re-inject board-data.js every 30 s. Redraw only when BOARD.round changes,
+  // so picks and typed text survive. A broken or half-written file leaves BOARD
+  // undefined, and the last good board stays on screen.
+  var REFRESH_MS = 30000;
+  var current = null;
+  window.__lastRound = undefined;
+
+  window.addEventListener('error', function(e){
+    if (e.filename && e.filename.indexOf('board-data.js') !== -1){ e.preventDefault(); return true; }
+  }, true);
+
+  function showDataError(on){
+    var s = STR[document.documentElement.lang === 'en' ? 'en' : 'ko'];
+    $('data-error').textContent = s.dataError;
+    $('data-error').hidden = !on;
+  }
+
+  window.boardReload = function(){
+    if (current && current.parentNode) current.parentNode.removeChild(current);
+    window.BOARD = undefined;
+    var sc = document.createElement('script');
+    sc.src = 'board-data.js?t=' + Date.now();
+    sc.onload = function(){
+      var b = window.BOARD;
+      if (!b){ showDataError(true); return; }          // file missing assignment or did not parse
+      if (b.round === window.__lastRound){ showDataError(false); return; }
+      try {
+        window.boardRender(b);
+        window.__lastRound = b.round;                    // only after a successful render, so a bad round is retried
+        showDataError(false);
+      } catch (err) {
+        showDataError(true);
+      }
+    };
+    current = sc;
+    document.body.appendChild(sc);
+  };
+
+  function renderRefreshHint(){
+    var s = STR[document.documentElement.lang === 'en' ? 'en' : 'ko'];
+    $('refresh-hint').textContent = s.refresh;
+    $('check-now').textContent = s.checkNow;
+  }
+  $('check-now').addEventListener('click', function(){ window.boardReload(); });
+  renderRefreshHint();
+  var origRender = window.boardRender;
+  window.boardRender = function(data){ origRender(data); renderRefreshHint(); };
+
+  window.boardReload();
+  setInterval(window.boardReload, REFRESH_MS);
+  // Browsers slow timers in background tabs; reload as soon as the user comes back.
+  window.addEventListener('focus', window.boardReload);
+  document.addEventListener('visibilitychange', function(){
+    if (document.visibilityState !== 'hidden') window.boardReload();
+  });
+})();
+</script>
+</body>
+</html>
