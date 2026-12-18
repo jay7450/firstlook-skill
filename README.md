@@ -1,6 +1,14 @@
 # firstlook — see your project before Claude builds it
 
-Start a new project by *looking* at it before anything gets built.
+![firstlook demo](docs/demo.gif)
+
+Planning with Claude usually happens in walls of text. **firstlook puts it on a board you can see**: picture questions, a drawn draft, and nothing gets built until you say Yes.
+
+```bash
+git clone https://github.com/jay7450/firstlook-skill ~/.claude/skills/firstlook
+```
+
+Then, in a new project folder: `/firstlook <your idea>`
 
 You type `/firstlook` with your idea. Claude opens a page in your browser, called **the board**, and plans the project with you there:
 
@@ -11,12 +19,10 @@ You type `/firstlook` with your idea. Claude opens a page in your browser, calle
 
 Nothing in your project is created or changed until you approve a draft.
 
-<!-- screenshot: docs/board.png -->
-
 ## Install
 
 ```bash
-git clone https://github.com/<you>/firstlook-skill ~/.claude/skills/firstlook
+git clone https://github.com/jay7450/firstlook-skill ~/.claude/skills/firstlook
 ```
 
 That's it. There is no server and nothing else to install.
