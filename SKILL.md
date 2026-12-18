@@ -19,8 +19,13 @@ The user asked for this because plain-text brainstorming showed them nothing to 
 | `.board/plan.md` | you | once, when the user approves |
 | `.board/report.png` (optional) | you | if you can screenshot the first result |
 
-Never create any other HTML file. Never keep old rounds, backups or history: the chat log is the history.
-The data shape is in `examples/board-data.example.js` in this skill's base directory. Read it before your first write.
+Never create a second board page: the only HTML in `.board/` is the copied template. This rule is about the board only. The project itself may of course contain HTML once building starts.
+Never keep old rounds, backups or history: the chat log is the history.
+
+The data shape is in `examples/board-data.example.js` in this skill's base directory. Read it before your first write. The data file contract:
+- The file must start with `window.BOARD = ` and assign it. Do not use `const BOARD` or `let BOARD`: the board would stay blank forever.
+- Every write is the **whole object**: `lang`, `round`, `project`, `idea`, `stage`, `message` and the stage's section. Never write a partial update.
+- SVG strings in single quotes must not contain a raw `'`.
 
 ## Steps
 
@@ -46,6 +51,7 @@ Set `lang` to the user's language (`"ko"` or `"en"`). Board text you write (titl
 ### 3. Every time you write the board
 
 - Rewrite only `.board/board-data.js`. **Increase `round` by 1 every time**, or the open tab will not redraw.
+- Run `node --check .board/board-data.js` right after writing. If it fails, fix the file and check again before saying anything. A broken file leaves the board stale, and you cannot see the browser.
 - Never touch `.board/board.html`.
 - Then tell the user in one line in the terminal: "보드를 갱신했어요 (30초 안에 바뀌어요, 바로 보려면 [지금 확인])". In English: "Board updated (changes within 30 seconds, or press [Check now])".
 
@@ -57,6 +63,8 @@ The user copies answers from the board and pastes them. A message starting with 
 - `[보드 답변 · 초안 N]` / `[Board answer · Draft N]`: `- 마음에 드나요: 예 | 아니오 | (안 고름)` and, after 아니오, `- 고칠 점: …`.
 
 Treat a skipped question as "use your recommendation".
+
+If the number in the header is older than the board (an earlier round or draft version), do not act on it. This matters most for a 예 from an old draft. Tell the user the board has a newer version and ask them to answer that one. Also ask in the terminal when the answer is unclear: `(안 고름)` / `(not chosen)`, or 아니오 with an empty 고칠 점. Never treat an unclear answer as 예.
 
 ### 5. Draft
 
@@ -80,6 +88,7 @@ Until a draft answer says **예 / Yes**, create or change **nothing outside `.bo
    - every screen
    - the answers the user chose
    - your technical choices and why
+   - this exact last line: "When the first runnable result exists, set `.board/board-data.js` to stage `done` with a report (image or svg, items, run)." It is there so that whoever builds from `plan.md`, even in a new conversation, posts the report.
 2. Write the board with `stage: "working"` and a one-line `message`.
 3. Hand off the building:
    - If the `superpowers:writing-plans` skill is available, invoke it with `.board/plan.md` as the spec.
@@ -99,7 +108,7 @@ After that the board's job is over.
 ## Never
 
 - Edit `board.html`.
-- Create a second HTML file.
+- Create a second board page.
 - Keep old rounds.
 - Fill the board with paragraphs.
 - Build before 예/Yes.

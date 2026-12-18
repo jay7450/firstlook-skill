@@ -83,3 +83,37 @@ test('stale script tags do not pile up', async () => {
   const n = await page.evaluate(() => document.querySelectorAll('script[src^="board-data.js"]').length);
   assert.ok(n <= 1, `found ${n} data script tags`);
 });
+
+test('broken first file shows a data error note', async () => {
+  const { dir, page } = await start(null);
+  await writeData(dir, "window.BOARD = {round: 1, svg: 'it's broken'};");
+  await page.locator('#check-now').click();
+  await page.locator('#data-error').waitFor({ timeout: 3000 });
+  await writeData(dir, await exampleBoard());
+  await page.locator('#check-now').click();
+  await page.locator('#stage-questions').waitFor({ timeout: 3000 });
+  assert.equal(await page.locator('#data-error').isVisible(), false);
+});
+
+test('data that throws while rendering is retried', async () => {
+  const data = await exampleBoard();
+  const { dir, page } = await start({ ...data, questions: { a: 1 } });
+  await page.locator('#data-error').waitFor({ timeout: 3000 });
+  assert.equal(await page.evaluate(() => window.__lastRound), undefined);
+  await writeData(dir, data);
+  await page.clock.fastForward(31000);
+  await page.locator('.q').first().waitFor({ timeout: 3000 });
+  assert.equal(await page.locator('#data-error').isVisible(), false);
+});
+
+test('returning to the tab reloads at once', async () => {
+  const data = await exampleBoard();
+  const { dir, page } = await start(data);
+  await page.locator('#stage-questions').waitFor();
+  await writeData(dir, { ...data, round: 2, message: '포커스로 갱신' });
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await page.getByText('포커스로 갱신').waitFor({ timeout: 3000 });
+  await writeData(dir, { ...data, round: 3, message: '보이면 갱신' });
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await page.getByText('보이면 갱신').waitFor({ timeout: 3000 });
+});

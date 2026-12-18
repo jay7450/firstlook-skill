@@ -38,3 +38,14 @@ test('example data is a valid board', async () => {
   assert.ok(['questions', 'draft', 'working', 'done'].includes(b.stage));
   assert.ok(Array.isArray(b.questions) && b.questions.length > 0);
 });
+
+test('SKILL.md review fixes', async () => {
+  const md = await read('SKILL.md');
+  assert.ok(md.includes('node --check .board/board-data.js'), 'syntax check after every write');
+  assert.ok(!md.includes('Never create any other HTML file'), 'HTML rule must be scoped to the board');
+  assert.ok(md.includes('Never create a second board page'), 'scoped board-page rule');
+  assert.ok(md.includes('window.BOARD = '), 'data file assigns window.BOARD');
+  assert.ok(/whole object/i.test(md), 'each write is the whole object');
+  assert.ok(/older than the board/i.test(md), 'stale answers are not accepted');
+  assert.ok(/plan\.md[\s\S]*stage `done`/.test(md) && md.includes('When the first runnable result exists, set `.board/board-data.js` to stage `done`'), 'plan.md carries the report reminder');
+});

@@ -25,6 +25,7 @@
   .steps div.done{background:var(--ok-soft);color:var(--ok)}
   .steps div.now{background:var(--accent);color:#fff;font-weight:600}
   .say{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:10px;padding:14px 16px;margin-bottom:18px;font-size:15px;white-space:pre-line}
+  .data-error{background:#fdecea;border:1px solid #f0b8ae;color:#8a2a15;border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:14px}
   .waiting{text-align:center;color:var(--muted);padding:80px 0;font-size:16px}
   .q{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
   .q h3{margin:0 0 12px;font-size:17px}
@@ -85,6 +86,7 @@
   </header>
 
   <div class="waiting" id="waiting">Claude가 보드를 준비하고 있어요… <br><span class="hint">Claude is preparing the board…</span></div>
+  <div class="data-error" id="data-error" hidden></div>
   <div class="say" id="message" hidden></div>
 
   <section id="stage-questions" hidden>
@@ -145,7 +147,8 @@
       hdrQ: '보드 답변 · 질문 라운드', hdrD: '보드 답변 · 초안',
       empty: '(비움)', own: '(직접)', likeLine: '마음에 드나요', fixLine: '고칠 점',
       yesWord: '예', noWord: '아니오', notChosen: '(안 고름)',
-      copied: '복사했어요. 터미널에 붙여넣어 주세요.', fallback: '아래 글을 복사해 주세요'
+      copied: '복사했어요. 터미널에 붙여넣어 주세요.', fallback: '아래 글을 복사해 주세요',
+      dataError: '보드 데이터를 읽지 못했어요. Claude에게 "보드가 안 바뀌어"라고 알려 주세요.'
     },
     en: {
       steps: ['Idea','Questions','Draft','Build'],
@@ -158,7 +161,8 @@
       hdrQ: 'Board answer · Question round', hdrD: 'Board answer · Draft',
       empty: '(empty)', own: '(direct)', likeLine: 'Do you like it', fixLine: 'What to fix',
       yesWord: 'Yes', noWord: 'No', notChosen: '(not chosen)',
-      copied: 'Copied. Paste it into the terminal.', fallback: 'Copy the text below'
+      copied: 'Copied. Paste it into the terminal.', fallback: 'Copy the text below',
+      dataError: 'Could not read the board data. Tell Claude "the board is not updating".'
     }
   };
   window.BOARD_STRINGS = STR;
@@ -357,6 +361,12 @@
     if (e.filename && e.filename.indexOf('board-data.js') !== -1){ e.preventDefault(); return true; }
   }, true);
 
+  function showDataError(on){
+    var s = STR[document.documentElement.lang === 'en' ? 'en' : 'ko'];
+    $('data-error').textContent = s.dataError;
+    $('data-error').hidden = !on;
+  }
+
   window.boardReload = function(){
     if (current && current.parentNode) current.parentNode.removeChild(current);
     window.BOARD = undefined;
@@ -364,9 +374,14 @@
     sc.src = 'board-data.js?t=' + Date.now();
     sc.onload = function(){
       var b = window.BOARD;
-      if (b && b.round !== window.__lastRound){
-        window.__lastRound = b.round;
+      if (!b){ showDataError(true); return; }          // file missing assignment or did not parse
+      if (b.round === window.__lastRound){ showDataError(false); return; }
+      try {
         window.boardRender(b);
+        window.__lastRound = b.round;                    // only after a successful render, so a bad round is retried
+        showDataError(false);
+      } catch (err) {
+        showDataError(true);
       }
     };
     current = sc;
@@ -385,6 +400,11 @@
 
   window.boardReload();
   setInterval(window.boardReload, REFRESH_MS);
+  // Browsers slow timers in background tabs; reload as soon as the user comes back.
+  window.addEventListener('focus', window.boardReload);
+  document.addEventListener('visibilitychange', function(){
+    if (document.visibilityState !== 'hidden') window.boardReload();
+  });
 })();
 </script>
 </body>
