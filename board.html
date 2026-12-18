@@ -118,6 +118,10 @@
   <div class="send" id="send" hidden>
     <button class="btn main" id="copy" type="button"></button>
     <span class="hint" id="copy-hint"></span>
+    <div class="fallback" id="copy-fallback" hidden>
+      <div class="hint" id="fallback-label"></div>
+      <textarea readonly></textarea>
+    </div>
   </div>
 
   <footer>
@@ -137,7 +141,11 @@
       yes: '예, 이대로 시작', no: '아니오, 고칠 게 있어요', fixPh: '어디가 아쉬운지 적어 주세요',
       copy: '답 복사하기', copyHintQ: '복사한 뒤 터미널에 붙여넣어 주세요.', copyHintD: "'예'를 보내면 그때부터 만들기 시작해요.",
       run: '해 보기:',
-      refresh: '30초마다 저절로 바뀌어요', checkNow: '지금 확인'
+      refresh: '30초마다 저절로 바뀌어요', checkNow: '지금 확인',
+      hdrQ: '보드 답변 · 질문 라운드', hdrD: '보드 답변 · 초안',
+      empty: '(비움)', own: '(직접)', likeLine: '마음에 드나요', fixLine: '고칠 점',
+      yesWord: '예', noWord: '아니오', notChosen: '(안 고름)',
+      copied: '복사했어요. 터미널에 붙여넣어 주세요.', fallback: '아래 글을 복사해 주세요'
     },
     en: {
       steps: ['Idea','Questions','Draft','Build'],
@@ -146,7 +154,11 @@
       yes: 'Yes, start with this', no: 'No, something to fix', fixPh: 'Tell me what to change',
       copy: 'Copy answers', copyHintQ: 'Paste it into the terminal after copying.', copyHintD: "Building starts once you send 'Yes'.",
       run: 'Try it:',
-      refresh: 'Updates by itself every 30 seconds', checkNow: 'Check now'
+      refresh: 'Updates by itself every 30 seconds', checkNow: 'Check now',
+      hdrQ: 'Board answer · Question round', hdrD: 'Board answer · Draft',
+      empty: '(empty)', own: '(direct)', likeLine: 'Do you like it', fixLine: 'What to fix',
+      yesWord: 'Yes', noWord: 'No', notChosen: '(not chosen)',
+      copied: 'Copied. Paste it into the terminal.', fallback: 'Copy the text below'
     }
   };
   window.BOARD_STRINGS = STR;
@@ -155,6 +167,7 @@
   var STAGES = ['questions','draft','working','done'];
   var STEP_OF = { questions: 1, draft: 2, working: 3, done: 4 };
   var draftAnswer = null;
+  var currentData = null;
 
   function strings(data){ return STR[data && data.lang === 'en' ? 'en' : 'ko']; }
   function el(tag, cls, text){
@@ -265,6 +278,8 @@
 
   window.boardRender = function(data){
     var s = strings(data);
+    currentData = data;
+    $('copy-fallback').hidden = true;
     document.documentElement.lang = data.lang === 'en' ? 'en' : 'ko';
     document.title = data.project || 'Board';
     $('waiting').hidden = true;
@@ -282,6 +297,51 @@
     $('copy').textContent = s.copy;
     $('copy-hint').textContent = data.stage === 'draft' ? s.copyHintD : s.copyHintQ;
   };
+
+  // Text the user copies back into the terminal. The headers are what SKILL.md looks for.
+  window.buildAnswerText = function(){
+    var data = currentData || {};
+    var s = strings(data);
+    if (data.stage === 'draft'){
+      var v = (data.draft && data.draft.version) || 1;
+      var word = draftAnswer === 'yes' ? s.yesWord : draftAnswer === 'no' ? s.noWord : s.notChosen;
+      var out = '[' + s.hdrD + ' ' + v + ']\n- ' + s.likeLine + ': ' + word;
+      if (draftAnswer === 'no') out += '\n- ' + s.fixLine + ': ' + ($('fix').value.trim() || s.empty);
+      return out;
+    }
+    var lines = ['[' + s.hdrQ + ' ' + data.round + ']'];
+    document.querySelectorAll('#questions .q').forEach(function(card){
+      var parts = [];
+      card.querySelectorAll('.opt.sel').forEach(function(o){ parts.push(o.dataset.label); });
+      var own = card.querySelector('.own').value.trim();
+      if (own) parts.push(s.own + ' ' + own);
+      lines.push('- ' + card.dataset.title + ': ' + (parts.length ? parts.join(', ') : s.empty));
+    });
+    return lines.join('\n');
+  };
+
+  function toast(t){
+    var e = $('toast'); e.textContent = t; e.classList.add('show');
+    clearTimeout(toast.t); toast.t = setTimeout(function(){ e.classList.remove('show'); }, 2000);
+  }
+  function showFallback(text){
+    var s = strings(currentData);
+    $('fallback-label').textContent = s.fallback;
+    var ta = $('copy-fallback').querySelector('textarea');
+    ta.value = text;
+    $('copy-fallback').hidden = false;
+    ta.focus(); ta.select();
+  }
+  $('copy').addEventListener('click', function(){
+    var text = window.buildAnswerText();
+    var s = strings(currentData);
+    try {
+      navigator.clipboard.writeText(text).then(function(){
+        $('copy-fallback').hidden = true;
+        toast(s.copied);
+      }, function(){ showFallback(text); });
+    } catch (err) { showFallback(text); }
+  });
 
   $('ans-yes').addEventListener('click', function(){ setDraftAnswer('yes'); });
   $('ans-no').addEventListener('click', function(){ setDraftAnswer('no'); });
